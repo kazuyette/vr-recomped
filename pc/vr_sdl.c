@@ -893,6 +893,48 @@ static void ecran_sans_romset(void){
     }
 }
 
+#ifdef VR_JEU_EXTERNE
+/* ------------------------------------------------------------------ the game's program (first start)
+   This program holds no code of the game (vr_jeu.c): at first start and after an update the generator in
+   gen/ next to it translates the player's ROM set (vr_gen.c). Needs python3 (or gen/python/bin/python3). */
+int vr_gen_a_jour(const char *donnees, const char *version);
+int vr_gen_lancer(const char *exe_dossier, const char *zip, const char *donnees, const char *version,
+                  void (*cb)(void *, int, const char *), void *u, char *err, size_t nerr);
+static int GEN_PCT; static char GEN_MSG[160];
+static void gen_ecran(void *u, int pct, const char *msg){
+    (void)u;
+    if (pct >= 0){ GEN_PCT = pct; snprintf(GEN_MSG, sizeof GEN_MSG, "%s", tr(msg)); }
+    SDL_Event e;
+    while (SDL_PollEvent(&e)) if (e.type == SDL_QUIT) exit(1);
+    SDL_GL_GetDrawableSize(FEN, &SW, &SH);
+    EM = SH / 26.0f; if (EM < 14) EM = 14; if (EM > 40) EM = 40;
+    glBindFramebuffer(GL_FRAMEBUFFER, 0); glViewport(0, 0, SW, SH);
+    glClearColor(0.06f, 0.07f, 0.10f, 1); glClear(GL_COLOR_BUFFER_BIT);
+    float x = EM * 1.5f, w = SW - EM * 3, y = EM * 1.5f;
+    texte(x, y + EM, tr("Virtua Racing - first start"), EM, C_JAUNE); y += EM * 2.5f;
+    y += texte_bloc(x, y, w, tr("Translating your ROM set into native code (once, after each update)."), EM * 0.85f, C_TXT);
+    y += EM * 0.5f;
+    y += texte_bloc(x, y, w, GEN_MSG, EM * 0.85f, C_GRIS);
+    y += EM * 0.5f;
+    rect(x, y, w, EM, C_NOIR); rect(x, y, w * GEN_PCT / 100.0f, EM, C_JAUNE);
+    panneau_dessiner();
+    SDL_GL_SwapWindow(FEN);
+}
+static void jeu_genere(void){
+    if (vr_gen_a_jour(DOSSIER, VR_VERSION_FULL)) return;
+    char z[PATH_MAX]; romset_effectif(z, sizeof z);
+    if (!z[0]) return;                         /* no ROM set: ecran_sans_romset asks for one */
+    char err[1600];
+    gen_ecran(0, 0, "Starting");
+    if (vr_gen_lancer(EXE_DIR, z, DOSSIER, VR_VERSION_FULL, gen_ecran, 0, err, sizeof err)){
+        char m[2200]; snprintf(m, sizeof m, "%s\n\n%s", tr("Virtua Racing could not translate the ROM set:"), err);
+        fprintf(stderr, "%s\n", m);
+        SDL_ShowSimpleMessageBox(SDL_MESSAGEBOX_ERROR, "Virtua Racing", m, FEN);
+        exit(1);
+    }
+}
+#endif
+
 /* ------------------------------------------------------------------ start */
 static int creer_fenetre(void){
     static const int VERS[][2] = { { 3, 2 }, { 3, 1 }, { 3, 0 } };
@@ -936,6 +978,9 @@ int main(int argc, char **argv){
     panneau_init();
     manettes_ouvrir();
     { char z[PATH_MAX]; romset_effectif(z, sizeof z); if (z[0] && vr_romset_ouvrir(z)) vr_fichier_memoire = vr_romset_fichier; }
+#ifdef VR_JEU_EXTERNE
+    jeu_genere();
+#endif
     if (vr_machine_init(DOSSIER) || vr_rendu_init(DOSSIER)) ecran_sans_romset();
     MACHINE_OK = 1;
     if (!vrg_init()){

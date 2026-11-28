@@ -50,3 +50,13 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 | **RecompDroid module ABI header** and the decomp kit parts (version stamping, `.rdpack` writer and sender), by the author of this project | `android/rd_module.h`, `kit/` | MIT, as this project |
 
 The Linux build links the system's SDL2 (zlib licence), OpenGL ES and EGL libraries; none of them is included here.
+
+## Release archives (programs built without the game's code)
+
+The archives made by `package.sh` also contain:
+
+| Component | Where | License |
+|---|---|---|
+| **TinyCC** (libtcc), by Fabrice Bellard and contributors, commit `aade7baf` of https://repo.or.cz/tinycc.git | linked into `vr` / `vr.exe` / `launcher.exe` | LGPL-2.1 (`licenses/TinyCC-LGPL-2.1.txt`). The complete source of this project and of TinyCC is public and `package.sh` rebuilds the programs, so they can be relinked with a modified libtcc. |
+| **Python** embeddable package 3.12.8 (Windows only) | `gen/python/` | PSF License (`licenses/Python-PSF.txt`) |
+| **vrdasm**: MAME's V60 and MB86233 disassemblers | `gen/vrdasm` | BSD 3-Clause (above) |

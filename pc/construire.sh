@@ -35,7 +35,7 @@ if [ "$JEU" = tcc ]; then
   O=$O/tcc; mkdir -p $O/$1; rm -f $O/$1/gen.o
   DEF="$DEF -DVR_JEU_EXTERNE"; INC="$INC -I$TCC -I$O/$1"; LIBS="$TCC/${TCCLIB:-libtcc.a} $LIBS"
   [ "$1" = windows ] || [ "$1" = essai ] || LIBS="$LIBS -ldl"
-  JEUF=$ICI/vr_jeu.c
+  JEUF="$ICI/vr_jeu.c $ICI/vr_gen.c"
   # the headers the translated C includes, as C strings (put inline before compiling it)
   python3 - $R/v60hal.h $R/pclog.h $T/tgp.h > $O/$1/vr_jeu_entetes.h <<'PY'
 import sys

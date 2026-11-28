@@ -152,6 +152,51 @@ static void romset_ouvrir(void){
     if (z[0] && vr_romset_ouvrir(z)) vr_fichier_memoire = vr_romset_fichier;
 }
 
+#ifdef VR_JEU_EXTERNE
+/* ------------------------------------------- the game's program (first start)
+   This executable holds no code of the game (vr_jeu.c): at first start and
+   after an update, the generator next to it translates the player's ROM set
+   (vr_gen.c), with a small progress window. 1 = ready (or nothing to do). */
+int vr_gen_a_jour(const char *donnees, const char *version);
+int vr_gen_lancer(const char *exe_dossier, const char *zip, const char *donnees, const char *version,
+                  void (*cb)(void *, int, const char *), void *u, char *err, size_t nerr);
+static HWND GEN_TEXTE, GEN_BARRE;
+static void gen_progres(void *u, int pct, const char *msg){
+    (void)u;
+    if (pct >= 0){ SendMessageA(GEN_BARRE, PBM_SETPOS, (WPARAM)pct, 0); SetWindowTextA(GEN_TEXTE, tr(msg)); }
+    MSG m; while (PeekMessageA(&m, 0, 0, 0, PM_REMOVE)){ TranslateMessage(&m); DispatchMessageA(&m); }
+}
+static int jeu_genere(void){
+    if (vr_gen_a_jour(DOSSIER, VR_VERSION_FULL)) return 1;
+    char z[MAX_PATH * 2]; romset_effectif(z, sizeof z);
+    if (!z[0]) return 1;                  /* no ROM set yet: the launcher asks for one */
+    { INITCOMMONCONTROLSEX ic = { sizeof ic, ICC_PROGRESS_CLASS }; InitCommonControlsEx(&ic); }
+    int lx = 460, ly = 150;
+    HWND w = CreateWindowExA(WS_EX_DLGMODALFRAME, "STATIC", tr("Virtua Racing - first start"),
+        WS_POPUP | WS_CAPTION | WS_VISIBLE, (GetSystemMetrics(SM_CXSCREEN) - lx) / 2,
+        (GetSystemMetrics(SM_CYSCREEN) - ly) / 2, lx, ly, 0, 0, GetModuleHandleA(0), 0);
+    HFONT po = (HFONT)GetStockObject(DEFAULT_GUI_FONT);
+    HWND e = CreateWindowExA(0, "STATIC", tr("Translating your ROM set into native code (once, after each update)."),
+        WS_CHILD | WS_VISIBLE, 16, 12, lx - 40, 20, w, 0, 0, 0);
+    GEN_TEXTE = CreateWindowExA(0, "STATIC", "", WS_CHILD | WS_VISIBLE, 16, 38, lx - 40, 20, w, 0, 0, 0);
+    GEN_BARRE = CreateWindowExA(0, PROGRESS_CLASSA, "", WS_CHILD | WS_VISIBLE, 16, 64, lx - 40, 18, w, 0, 0, 0);
+    SendMessageA(e, WM_SETFONT, (WPARAM)po, 0); SendMessageA(GEN_TEXTE, WM_SETFONT, (WPARAM)po, 0);
+    SendMessageA(GEN_BARRE, PBM_SETRANGE, 0, MAKELPARAM(0, 100));
+    gen_progres(0, 0, "Starting");
+    char d[MAX_PATH], err[1600];
+    dossier_exe(d, sizeof d);
+    int r = vr_gen_lancer(d, z, DOSSIER, VR_VERSION_FULL, gen_progres, 0, err, sizeof err);
+    DestroyWindow(w);
+    if (r){
+        char t[2200];
+        snprintf(t, sizeof t, "%s\n\n%s", tr("Virtua Racing could not translate the ROM set:"), err);
+        MessageBoxA(0, t, "Virtua Racing", MB_ICONERROR);
+        return 0;
+    }
+    return 1;
+}
+#endif
+
 /* ------------------------------------------------------------- son
    Chaque trame produit ~834 echantillons (48 kHz / 57,52 Hz) poses dans un
    tampon waveOut. Quand le son marche, c est lui qui cadence le jeu : on
@@ -1870,6 +1915,9 @@ int WINAPI WinMain(HINSTANCE inst, HINSTANCE prec, LPSTR ligne, int montrer){
     if (ligne && strstr(ligne, "-lanceur")) LANCEUR = 1;
     romset_lire_reglage();
     romset_ouvrir();
+#ifdef VR_JEU_EXTERNE
+    if (!jeu_genere() && !LANCEUR) return 1;
+#endif
     DONNEES_OK = !vr_machine_init(DOSSIER) && !vr_rendu_init(DOSSIER);
     if (!DONNEES_OK && !LANCEUR){
         MessageBoxA(0, tr("Virtua Racing's ROM set was not found.\n\nOpen the launcher and drop MAME's vr.zip on its window,\nor put vr.zip next to vr.exe."), "Virtua Racing", MB_ICONERROR);

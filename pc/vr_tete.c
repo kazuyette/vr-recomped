@@ -188,6 +188,9 @@ void vr_frontal_trame(void){
     }
 }
 
+#if defined(VR_ESSAI) && defined(VR_JEU_EXTERNE)
+static void essai_progres(void *u, int pct, const char *m){ (void)u; if (pct >= 0) printf("gen %3d %% %s\n", pct, m); }
+#endif
 int main(int argc, char **argv){
 #ifdef VR_ESSAI
     /* essai sous Windows, lance sans arguments utiles : donnees a cote de
@@ -201,6 +204,22 @@ int main(int argc, char **argv){
     av[0] = argv[0]; av[1] = d; av[2] = "3200"; av[3] = sc; av[4] = im; av[5] = 0;
     argc = 5; argv = av;
     freopen(strcat(strcpy(im + 600, d), "/essai.txt"), "w", stdout);
+#ifdef VR_JEU_EXTERNE
+    /* essai_gen.txt (path of vr.zip): test of the first-start generation (vr_gen.c) */
+    { char z[1200] = "", e[1100]; snprintf(e, sizeof e, "%s/essai_gen.txt", d);
+      FILE *f = fopen(e, "r");
+      if (f){ if (!fgets(z, sizeof z, f)) z[0] = 0; fclose(f); z[strcspn(z, "\r\n")] = 0; }
+      if (z[0]){
+          int vr_gen_lancer(const char *, const char *, const char *, const char *,
+                            void (*)(void *, int, const char *), void *, char *, size_t);
+          char x[1024], err[1600]; snprintf(x, sizeof x, "%s", d);
+          char *q = strrchr(x, '/'); if (q) *q = 0;          /* d = <exe folder>/donnees */
+          double t0 = maintenant();
+          int r = vr_gen_lancer(x, z, d, VR_VERSION_FULL, essai_progres, 0, err, sizeof err);
+          printf("generation : %s en %.1f s%s%s\n", r ? "ECHEC" : "ok", maintenant() - t0, r ? "\n" : "", r ? err : "");
+          if (r) return 1;
+      } }
+#endif
 #endif
     if (argc < 3){ fprintf(stderr, "usage : %s <donnees> <trames> [script] [trame:image.ppm ...]\n", argv[0]); return 1; }
     FIN = (unsigned)atoi(argv[2]);

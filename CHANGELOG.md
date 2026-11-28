@@ -2,6 +2,40 @@
 
 One entry per version: what was wrong or missing, how it was found, what changes.
 
+## 1.4.3 - 2026-11-28
+
+### Publishable release: the program translates the player's ROM set at first start
+- **Asked by kazuyette:** the launcher published like Senjin Aleste's, the player only gives their vr.zip.
+- **What was missing.** 1.4.2 builds a program without the game's code, but it still needed `gen_all_pc.c` and
+  `tgp_prog.h`, which only a developer could make (`gen.sh`).
+- **What changes.**
+  - `tools/genvr.py`: the whole generation in one script (ROM check, disassembly, translation, TGP decoding),
+    used by `gen.sh` and by the program. Progress lines "@ percent message"; outputs with LF line ends on every
+    system; the work folder (disassembly listings) is deleted afterwards.
+  - `vrdasm v60runs`: the 1,684 disassembly passes in one process (on Windows, 1,684 process starts would cost
+    more than the whole translation).
+  - `pc/vr_gen.c` (with `JEU=tcc`): when `donnees/gen.stamp` is not this version, runs
+    `gen/tools/genvr.py` on the chosen ROM set (Windows: `gen/python/python.exe`, the python.org embeddable
+    package; Linux: `python3`), reading its progress through a pipe. Windows: a small progress window before
+    the launcher or the game (`vr_win32.c`); Linux: a progress screen (`vr_sdl.c`). No ROM set yet: nothing
+    happens and the launcher asks for one, as before.
+  - `package.sh`: builds the release archives without any ROM set: TinyCC (pinned commit) for both systems,
+    vrdasm, the embedded Python (SHA-256 checked, OpenSSL, sqlite and network modules left out), the programs
+    with `JEU=tcc` (Linux: zig, glibc 2.31 target), `gen/` (`tools/paquet_gen.sh`), README, licences (TinyCC LGPL-2.1,
+    Python PSF). `tools/sans_jeu.py` refuses ROM images, generated sources and listings, and with `VR_ZIP` searches
+    every file for 32-byte blocks of the V60 and TGP programs (text, regular progressions and standard CRC tables
+    left out: a hex digit table, a counter table in `unicodedata.pyd` and the CRC-16 table in `python312.dll` matched
+    with 16-byte blocks).
+- **Checked.**
+  - Linux: generation in 2.8 s, `gen_all_pc.c` / `tgp_prog.h` byte-identical to `gen.sh`'s (MD5 6e586e1c...,
+    5114a26a...), reference race picture identical (55e5652d...); the Linux archive, unpacked with vr.zip next to
+    it, shows its progress screen then the attract mode (virtual display).
+  - Windows, on kazuyette's PC: test program (`pc\essai_tcc\`): generation in 6.5 s with the embedded Python, same
+    files, same race picture; the Windows archive unpacked in a new folder with only `romset` set: the launcher
+    generated the program, compiled it and showed its settings pages.
+  - Archives: Windows 9.8 MB, Linux 2.4 MB; `sans_jeu.py` finds no block of the game's programs in them.
+- **Not yet.** The Android module still contains the game's code.
+
 ## 1.4.2 - 2026-11-28
 
 ### An executable without the game's code (build option `JEU=tcc`)
