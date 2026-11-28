@@ -1,0 +1,51 @@
+# ---------------------------------------------------------------------------
+# NEVER COMMIT SEGA'S SOFTWARE OR DATA, OR ANYTHING GENERATED FROM IT
+# ---------------------------------------------------------------------------
+*.zip
+*.7z
+*.chd
+roms/
+donnees/
+*.bin
+recomp/gen_all*.c
+tgp/tgp_prog.h
+tgp/tgp_dasm.txt
+*.asm
+*.dbg
+build/
+out/
+
+# build outputs and generated version files
+*.o
+*.obj
+*.a
+*.so
+*.exe
+*.dll
+*.apk
+*.rdpack
+pc/vr_tete
+pc/version.h
+pc/version.rc
+.build_number
+
+# runtime files, captures
+reglages_pc.txt
+partie_entrees.txt
+reseau.txt
+erreur.txt
+essai*.txt
+*.ppm
+*.wav
+.mame_mcp/
+
+# editors, Python, backups
+__pycache__/
+*.pyc
+*.bak
+*.orig
+*.tmp
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

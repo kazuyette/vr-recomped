@@ -1,0 +1,4 @@
+# SHA-1 of the ROM files the build reads (MAME set "vr"). Hashes only, no data.
+12d3612d3dfd474b8020cdfb8ffc5dcc64e2e1a3 epr-14878a.4
+48f2bf940c78e3ae4273a56e9f32371d870e41e0 epr-14879a.5
+72eedfcc799ec4c7534fd7415de6631087ff6731 315-5573.bin
