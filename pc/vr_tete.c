@@ -20,7 +20,11 @@ static const char *spec_image(const char *a, unsigned *n){
     if (q == a || *q != ':') return 0;
     *n = (unsigned)v; return q + 1;
 }
+#ifdef TIME_UTC
 static double maintenant(void){ struct timespec t; timespec_get(&t, TIME_UTC); return t.tv_sec + t.tv_nsec*1e-9; }
+#else   /* older mingw-w64 runtimes */
+static double maintenant(void){ return (double)clock() / CLOCKS_PER_SEC; }
+#endif
 
 #include <math.h>
 /* premiere matrice de vue (op 0xb) de la liste affichee : cap de la camera */

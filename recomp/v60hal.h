@@ -3,14 +3,34 @@
    little-endian, avec journal des ecritures pour la verification. */
 #ifndef V60HAL_H
 #define V60HAL_H
+#ifdef VR_JEU_TCC
+/* compiled by libtcc on the player's machine (pc/vr_jeu.c): no system header,
+   the runtime gives these functions itself */
+typedef signed char int8_t; typedef unsigned char uint8_t;
+typedef short int16_t; typedef unsigned short uint16_t;
+typedef int int32_t; typedef unsigned int uint32_t;
+typedef long long int64_t; typedef unsigned long long uint64_t;
+typedef __SIZE_TYPE__ size_t;
+void *memcpy(void *, const void *, size_t);
+void *memset(void *, int, size_t);
+void *memmove(void *, const void *, size_t);
+float roundf(float); float floorf(float); float ceilf(float); float truncf(float);
+#  ifdef _WIN32       /* Windows: data of the executable is reached through an import pointer */
+#    define VR_IMPORT __declspec(dllimport)
+#  endif
+#else
 #include <stdint.h>
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+#endif
+#ifndef VR_IMPORT
+#define VR_IMPORT
+#endif
 
 #define MEMSZ 0x1000000u
-extern uint8_t  MEM[MEMSZ];
-extern uint32_t R[32];
+extern VR_IMPORT uint8_t  MEM[MEMSZ];
+extern VR_IMPORT uint32_t R[32];
 
 typedef struct { uint32_t addr; uint32_t val; uint8_t size; } wlog_t;
 extern wlog_t WLOG[1u<<20];
@@ -56,7 +76,7 @@ static inline uint32_t Rd32(uint32_t a){ return VOL(a, 4, a+3<MEMSZ?((uint32_t)M
                        SetSZPF_x(res); dst = res; }
      ANDx            { dst &= src; _OV = 0; SetSZPF_x(dst); }
    SetOFB_Sub(x,y,z) vaut ((z^y) & (z^x) & 0x80), appele avec (res, src, dst).  */
-extern uint8_t FCY, FOV, FS, FZ;
+extern VR_IMPORT uint8_t FCY, FOV, FS, FZ;
 #define SPREG R[31]
 #define APREG R[29]   /* pointeur d arguments, pose par call */
 #define FPREG R[30]
@@ -282,7 +302,7 @@ static inline void popm(uint32_t mask){
    pas fixe. Transcrit de opCVTSW ; TKCW vaut 0 au demarrage, soit l arrondi au
    plus proche -- c est ce que fait le jeu (constate sur FEC7E9 : 37 en
    troncature, 38 sur le materiel). CY n est PAS ecrit. */
-extern uint32_t TKCW;
+extern VR_IMPORT uint32_t TKCW;
 static inline uint32_t cvt_sw(uint32_t bits){
     float val; memcpy(&val, &bits, 4);
     switch (TKCW & 7) {
@@ -668,7 +688,7 @@ static inline void movcd_h(uint32_t src, uint32_t lsrc, uint32_t dst, uint32_t l
 /* updpsw : seuls les champs de controle sont modeles ; le traducteur refuse
    les masques qui touchent les bits de condition, dont la position n a pas
    ete mesuree. */
-extern uint32_t PSWCTL;
+extern VR_IMPORT uint32_t PSWCTL;
 static inline void updpsw_w(uint32_t v, uint32_t mask){
     mask &= 0xFFFFFFu; v &= 0xFFFFFFu;
     PSWCTL = (PSWCTL & ~mask) | (v & mask);

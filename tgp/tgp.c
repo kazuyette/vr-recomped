@@ -3,7 +3,13 @@
 #include <string.h>
 #include <math.h>
 #include <stdio.h>
+#ifdef VR_JEU_EXTERNE
+/* the decoded microprogram is not in the executable: pc/vr_jeu.c compiles it with the game code */
+extern const ins_t *vr_tgp_prog;
+#define PROG vr_tgp_prog
+#else
 #include "tgp_prog.h"
+#endif
 
 void (*tgp_trace_lecture)(tgp_t*, int, uint32_t, uint32_t) = 0;
 void (*tgp_trace_ecriture)(tgp_t*, int, uint32_t, uint32_t) = 0;

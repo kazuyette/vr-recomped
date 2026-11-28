@@ -3,7 +3,9 @@
    transitions d etat capturees ; rien n est repris d une documentation. */
 #ifndef TGP_H
 #define TGP_H
+#ifndef VR_JEU_TCC
 #include <stdint.h>
+#endif
 
 typedef struct {
     uint8_t  kind;   /* 0 rien, 1 registre, 2 direct, 3 indexe, 4 indirect */

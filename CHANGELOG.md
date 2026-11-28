@@ -2,6 +2,33 @@
 
 One entry per version: what was wrong or missing, how it was found, what changes.
 
+## 1.4.2 - 2026-11-28
+
+### An executable without the game's code (build option `JEU=tcc`)
+- **Asked by kazuyette:** publish the launcher like Senjin Aleste's tools, with nothing from SEGA in it.
+- **What was wrong.** `vr.exe` (and `launcher.exe`, the same program) contains the V60 program translated to C
+  (`gen_all_pc.c`) and the decoded TGP microprogram (`tgp_prog.h`): both are derived from SEGA's code, so no build
+  could be published.
+- **What changes.** `JEU=tcc TCC=<libtcc folder> sh construire.sh windows|linux|essai` builds an executable without
+  them. `pc/vr_jeu.c` reads `gen_all_pc.c` and `tgp_prog.h` from `donnees/` (or the ROM set's memory hook) at start
+  and compiles them in memory with libtcc (TinyCC, LGPL, linked statically; the whole source is public, so it can be
+  relinked). The two sides meet through a fixed table: 28 runtime symbols given to libtcc (memory, flags, I/O,
+  helpers, the hook pointer, memcpy/roundf...) and 5 entry points taken back (`fn_FE0000`, `fn_FF8450_orig`,
+  `fn_FF84A2`, `v60_call_indirect`, and an accessor for the TGP microprogram, compiled in the same unit). The headers
+  the translated C includes (`v60hal.h`, `pclog.h`, `tgp.h`) are built into the executable as text, and declare what
+  they need themselves under `VR_JEU_TCC`: no header folder, no system header, no `libtcc1`. On Windows the
+  executable's data is reached through `__declspec(dllimport)` (`VR_IMPORT`), as TinyCC's PE target requires.
+  `pcgen.py`: under `VR_JEU_TCC` the hook pointer `v60_crochet_FF8450` is `extern` (owned by the runtime).
+  Without `JEU=tcc` the build is unchanged.
+- **Checked.** Reference race (`entrees_essai.txt`, 3200 frames, picture of frame 3100): the same picture (MD5
+  55e5652d...) from the usual gcc build, the Linux `JEU=tcc` build and the Windows `JEU=tcc` test executable on
+  kazuyette's PC. Compiling the 7 MB of C takes 0.3 s. Time per frame without rendering: 0.26 ms (gcc) / 0.33 ms (tcc) on
+  Linux, 0.40 ms on Windows (budget 17.4 ms). Windows `vr.exe`: 2.8 MB (mingw-w64 gcc) instead of 6.9 MB for the release build; none of the
+  program's 16-byte blocks are found in the executable. The first Windows run failed with "symbol 'MEM' is missing
+  __declspec(dllimport)": fixed by `VR_IMPORT`.
+- **Not yet.** The player still needs `gen_all_pc.c` and `tgp_prog.h` in `donnees/`: generating them on the player's
+  machine from vr.zip at first start is the next step. The release builds stay as before until then.
+
 ## 1.4.1 - 2026-11-27
 
 ### Reproducible build from the ROM set; public repository

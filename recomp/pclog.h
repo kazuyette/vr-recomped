@@ -3,7 +3,12 @@
    surcout est strictement nul. */
 #ifndef PCLOG_H
 #define PCLOG_H
+#ifndef VR_JEU_TCC
 #include <stdint.h>
+#endif
+#ifndef VR_IMPORT
+#define VR_IMPORT
+#endif
 #ifdef V60_PCLOG
 extern uint32_t *PCLOG; extern unsigned PCLOGN, PCLOGMAX;
 extern uint32_t PCWATCH;                 /* adresse a surveiller (variable PCWATCH) */
@@ -24,7 +29,7 @@ void pclog_dump(const char *nom);
 #elif defined(V60_PCJEU)
 /* executable de jeu : seul le dernier PC est retenu (le modele d interruptions
    reconnait les boucles d attente a leur adresse), plus un point de guet */
-extern uint32_t V60_PC;
+extern VR_IMPORT uint32_t V60_PC;
 void vr_pc_guet(uint32_t a);
 #  define PCL(a) do { V60_PC = (a); if ((a) == 0xFE10D9u || (a) == 0xFE11FFu) vr_pc_guet(a); } while (0)
 #else

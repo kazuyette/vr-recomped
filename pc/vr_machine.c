@@ -323,6 +323,12 @@ int vr_machine_init(const char *dossier){
     if (!r || n < 128) return -1;
     memcpy(EEP, r, 128); free(r);
     choisir_banque(0);
+#ifdef VR_JEU_EXTERNE
+    /* the translated program is not in the executable: compile it (pc/vr_jeu.c) */
+    { int vr_jeu_charger(const char *texte, size_t n, const char *tgp, size_t tn); size_t tn = 0;
+      char *g = charger("gen_all_pc.c", &n, 0), *t = g ? charger("tgp_prog.h", &tn, 0) : 0;
+      int e = !t || vr_jeu_charger(g, n, t, tn); free(g); free(t); if (e) return -1; }
+#endif
     { static uint32_t z[0x100];
       uint32_t *copro  = charger("copro_data.bin", &n, 0); if (!copro || n < 0x200000) return -1;
       uint32_t *tables = charger("tgp_tables.bin", &n, 0); if (!tables || n < 0x40000) return -1;
