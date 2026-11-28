@@ -40,6 +40,7 @@ Version: see [`VERSION`](VERSION) and [`CHANGELOG.md`](CHANGELOG.md).
 The [Releases](../../releases) hold ready-made programs that contain **nothing of the game**:
 
 - **Windows x64:** `VirtuaRacing-<version>-windows-x64.zip`. Extract it to a folder you can write to, put `vr.zip` next to `vr.exe` (or drop it on `launcher.exe`'s window), start `launcher.exe` or `vr.exe`.
+- **Android:** the Windows archive holds the RecompDroid module (`Android\librd_virtuaracing.so`, no game code either). The launcher's "Generate the Android version" packs it with your `vr.zip` and the program translated from it (see [docs/android.md](docs/android.md)).
 - **Linux x86-64:** `VirtuaRacing-<version>-linux-x86_64.tar.gz` (SDL2, OpenGL ES 3, glibc 2.31+, `python3`). Start `./vr`, give it `vr.zip` (next to it, on the command line, or dropped on the window).
 
 **First start (and after each update):** the program translates your `vr.zip` into native code with the generator shipped in `gen/` (the same `tools/genvr.py` as the source build; on Windows with an embedded Python): a few seconds, with a progress window. The result stays in `donnees/` on your machine. At every start it is compiled in memory by [TinyCC](https://repo.or.cz/tinycc.git) (about half a second; the game code then needs well under a millisecond per frame, and gives the same pictures, frame for frame, as the full build).

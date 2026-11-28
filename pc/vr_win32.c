@@ -1331,6 +1331,16 @@ static void android_generer(HWND h){
     snprintf(a_lib, sizeof a_lib, "%s\\%s", d, lib); snprintf(a_thumb, sizeof a_thumb, "%s\\%s", d, thumb); snprintf(a_out, sizeof a_out, "%s\\%s", d, out);
     const char *manq = !fichier_existe(a_lib) ? a_lib : (thumb[0] && !fichier_existe(a_thumb)) ? a_thumb : 0;
     if (manq){ char m[MAX_PATH * 2 + 100]; snprintf(m, sizeof m, tr("Missing file:\n%s"), manq); BOITE(h, m, "Virtua Racing", MB_ICONWARNING); return; }
+    /* the module holds no code of the game (1.4.4): the program translated from this vr.zip goes in the pack */
+#ifdef VR_JEU_EXTERNE
+    if (!jeu_genere()) return;
+#endif
+    char a_gen[MAX_PATH + 32], a_tgp[MAX_PATH + 32];
+    snprintf(a_gen, sizeof a_gen, "%s\\gen_all_pc.c", DOSSIER); snprintf(a_tgp, sizeof a_tgp, "%s\\tgp_prog.h", DOSSIER);
+    if (!fichier_existe(a_gen) || !fichier_existe(a_tgp)){
+        BOITE(h, tr("The translated program is missing from the donnees folder: this launcher was built with the game's code. Use the launcher of the release archive."), "Virtua Racing", MB_ICONWARNING);
+        return;
+    }
     CreateDirectoryA(a_out, 0);
     const char *bl = strrchr(lib, '\\'); bl = bl ? bl + 1 : lib;
     const char *bi = strrchr(img, '\\'); bi = bi ? bi + 1 : img;
@@ -1340,11 +1350,13 @@ static void android_generer(HWND h){
     char manifeste[1200];
     snprintf(manifeste, sizeof manifeste, "[pack]\nformat=1\nid=%s\nname=%s\nversion=%s\nabi=%s\nlib=%s\n%simage=%s\n",
              id, nom, VR_VERSION, abi, bl, thumb[0] ? "thumb=thumb.webp\n" : "", n_img);
-    const char *fic[3] = { u_lib, u_thumb, u_img }, *noms[3] = { bl, "thumb.webp", n_img };
-    if (!thumb[0]){ fic[1] = u_img; noms[1] = n_img; }
+    static char u_gen[MAX_PATH * 3], u_tgp[MAX_PATH * 3];
+    vers_utf8(a_gen, u_gen, sizeof u_gen); vers_utf8(a_tgp, u_tgp, sizeof u_tgp);
+    const char *fic[5] = { u_lib, u_gen, u_tgp, u_thumb, u_img }, *noms[5] = { bl, "gen_all_pc.c", "tgp_prog.h", "thumb.webp", n_img };
+    if (!thumb[0]){ fic[3] = u_img; noms[3] = n_img; }
     HCURSOR c0 = SetCursor(LoadCursor(0, IDC_WAIT));
     char err[300] = "";
-    int rc = krp_write(u_dest, manifeste, fic, noms, thumb[0] ? 3 : 2, 0, 0, err, sizeof err);
+    int rc = krp_write(u_dest, manifeste, fic, noms, thumb[0] ? 5 : 4, 0, 0, err, sizeof err);
     SetCursor(c0);
     if (rc){ char m[400]; snprintf(m, sizeof m, tr("The Android pack could not be written:\n%s"), err); BOITE(h, m, "Virtua Racing", MB_ICONERROR); return; }
     /* send it now over the local network (kit_rdsend.c), or copy it by hand */

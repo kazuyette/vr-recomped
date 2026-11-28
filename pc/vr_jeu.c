@@ -112,7 +112,8 @@ int vr_jeu_charger(const char *texte, size_t n, const char *tgp, size_t tn){
     TCCState *s = tcc_new();
     if (!s){ free(src); snprintf(ERREUR, sizeof ERREUR, "tcc_new failed"); return -1; }
     tcc_set_error_func(s, 0, erreur_tcc);
-    tcc_set_options(s, "-nostdinc -nostdlib -w");
+    /* signed char as on the PC builds (arm64 defaults to unsigned) */
+    tcc_set_options(s, "-nostdinc -nostdlib -w -fsigned-char");
     tcc_define_symbol(s, "VR_JEU_TCC", "1");
     tcc_define_symbol(s, "AVEC_TGP", "1");
     tcc_define_symbol(s, "V60_VOLATILE", "1");

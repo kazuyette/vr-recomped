@@ -2,6 +2,40 @@
 
 One entry per version: what was wrong or missing, how it was found, what changes.
 
+## 1.4.4 - 2026-11-28
+
+### The Android module without the game's code
+- **Asked by kazuyette:** the Android version under the same rule as the PC releases: nothing of the game in what is
+  published.
+- **What was wrong.** `librd_virtuaracing.so` contained the translated V60 program and the TGP microprogram.
+- **What changes.**
+  - The module is built with `VR_JEU_EXTERNE` (`android/CMakeLists.txt`, the copy in RecompDroid's
+    `modules/virtuaracing/` too): `pc/vr_jeu.c` and libtcc for Android arm64 (`tools/tcc_android.sh`, the same TinyCC
+    commit, built with the NDK and `-fPIC`) instead of `gen_all_pc.c`. The headers are made by `tools/entetes.py`,
+    now shared by `construire.sh` and CMake.
+  - "Generate the Android version" (`vr_win32.c`) puts the translated program (`gen_all_pc.c`, `tgp_prog.h` from
+    `donnees\`, generated again first if the version changed) in the `.rdpack`. RecompDroid unpacks every file of a
+    pack next to the module, so no RecompDroid change is needed. A launcher built with the game's code has no such
+    files: it says so.
+  - `main_android.c`: finds the pack folder from the module's own path (`dladdr`), reads the two files there; a pack
+    without them, or made by another version, gives a clear message in the log.
+  - `vr_jeu.c`: libtcc compiles with `-fsigned-char` (arm64 chars are unsigned by default; the PC builds and the
+    module's own C code use signed chars).
+  - `package.sh` builds the module when the NDK is there and puts it in the Windows archive (`Android\`), with a
+    thumbnail made from the project's own icon (the animated thumbnail of `release\Android` shows the game: it stays
+    private). Windows programs of the archives are now built with llvm-mingw when it is in `~/mingw` (faster code).
+  - `tools/sans_jeu.py`: also leaves out geometric progressions (a powers-of-ten table in `vrdasm.exe` matched).
+- **Checked.**
+  - arm64: a static aarch64 build of the test runner with libtcc arm64, under qemu-aarch64: reference race picture
+    identical (MD5 55e5652d...), no missing helper symbol in the translated program.
+  - The module's code path on Linux x86-64 (fake RecompDroid host, the module built with `VR_JEU_EXTERNE`, the two
+    files next to it): attract mode runs with sound and GPU picture; without the files, the log names what to do.
+  - Windows, on kazuyette's PC: the 1.4.4 archive unpacked in a new folder, silent pack test (`essai_rdpack.txt`):
+    `Android\Virtua Racing.rdpack` holds manifest, module (1.7 MB), `gen_all_pc.c`, `tgp_prog.h`, thumbnail, vr.zip.
+  - `sans_jeu.py` (32-byte blocks of the V60 and TGP programs) finds nothing in either archive, the module included.
+- **Not checked.** On a phone. If Android refuses executable memory to the app (it allows it to JIT compilers, so it
+  should not), the log says "translated program: ..." at start.
+
 ## 1.4.3 - 2026-11-28
 
 ### Publishable release: the program translates the player's ROM set at first start

@@ -34,11 +34,13 @@ def main():
             return t
         standard = b''.join(v.to_bytes(2, o) for o in ('little', 'big') for v in crc16()) + \
                    b''.join(v.to_bytes(4, o) for o in ('little', 'big') for v in crc32())
-        def regulier(b):        # tables any program may hold: text, counters, arithmetic progressions
+        def regulier(b):        # tables any program may hold: text, counters, arithmetic or geometric progressions
             if all(32 <= c < 127 or c == 0 for c in b): return True
             for t in (1, 2, 4):
                 v = [int.from_bytes(b[i:i + t], 'little') for i in range(0, len(b), t)]
                 if len({(v[i + 1] - v[i]) % (1 << 8 * t) for i in range(len(v) - 1)}) <= 2: return True
+                if all(v) and all(v[i + 1] % v[i] == 0 for i in range(len(v) - 1)) and \
+                   len({v[i + 1] // v[i] for i in range(len(v) - 1)}) == 1: return True     # powers (1, 10, 100...)
             return len(set(b)) < 10
         for k in ('epr-14878a.4', 'epr-14879a.5', '315-5573.bin'):
             d = zf.read(n[k])

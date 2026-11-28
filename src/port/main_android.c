@@ -333,6 +333,21 @@ static int setting_text(const rd_host_api *h, const char *key, char *buf, size_t
     }
     return 0;
 }
+#ifdef VR_JEU_EXTERNE
+/* The module holds no code of the game (pc/vr_jeu.c): the PC launcher put the program translated from the player's
+   vr.zip (gen_all_pc.c, tgp_prog.h) in the .rdpack, which RecompDroid unpacked next to this library. */
+#include <dlfcn.h>
+static char PACK[1024];
+static void *fichier_jeu(const char *nom, size_t *taille){
+    if (strcmp(nom, "gen_all_pc.c") && strcmp(nom, "tgp_prog.h")) return vr_romset_fichier(nom, taille);
+    char p[1200]; snprintf(p, sizeof p, "%s/%s", PACK, nom);
+    FILE *f = fopen(p, "rb"); if (!f) return 0;
+    fseek(f, 0, SEEK_END); long n = ftell(f); fseek(f, 0, SEEK_SET);
+    void *b = n > 0 ? malloc((size_t)n) : 0;
+    if (!b || fread(b, 1, (size_t)n, f) != (size_t)n){ fclose(f); free(b); return 0; }
+    fclose(f); if (taille) *taille = (size_t)n; return b;
+}
+#endif
 static int init(const rd_host_api *host)
 {
     g_host = host;
@@ -340,7 +355,23 @@ static int init(const rd_host_api *host)
     host->log(RD_LOG_INFO, "Virtua Racing %s: reading ROM set %s", VR_VERSION, host->game_path);
     if (!vr_romset_ouvrir(host->game_path)){ host->log(RD_LOG_ERROR, "ROM set: %s", vr_romset_erreur()); return -1; }
     vr_fichier_memoire = vr_romset_fichier;
+#ifdef VR_JEU_EXTERNE
+    { Dl_info di; PACK[0] = 0;
+      if (dladdr((void *)init, &di) && di.dli_fname){ snprintf(PACK, sizeof PACK, "%s", di.dli_fname); char *q = strrchr(PACK, '/'); if (q) *q = 0; }
+      char p[1200]; snprintf(p, sizeof p, "%s/gen_all_pc.c", PACK);
+      if (access(p, R_OK)){
+          host->log(RD_LOG_ERROR, "this pack has no translated program (%s): make it again with the PC launcher "
+                    "(\"Generate the Android version\", Virtua Racing 1.4.4 or later)", p);
+          return -1;
+      }
+      vr_fichier_memoire = fichier_jeu; }
+#endif
     if (vr_machine_init(host->data_dir) || vr_rendu_init(host->data_dir)){
+#ifdef VR_JEU_EXTERNE
+        { const char *vr_jeu_erreur(void); const char *e = vr_jeu_erreur();
+          if (e && e[0]){ host->log(RD_LOG_ERROR, "translated program: %s (pack made by another version? make it again "
+                                    "with the PC launcher of the same version)", e); return -1; } }
+#endif
         host->log(RD_LOG_ERROR, "ROM set incomplete: %s", vr_romset_erreur()); return -1;
     }
     extern void (*vr_rappel_erreur)(const char *);
